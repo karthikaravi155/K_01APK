@@ -521,7 +521,11 @@ function renderDashboard() {
   const leads = visibleLeads();
   const msgs = visibleMessages();
   const total = leads.length;
-  const done = leads.filter(l => l.step === 'done').length;
+
+const done = leads.filter(
+  l => l.step === 'completed' || l.step === 'done'
+).length;
+
   const open = total - done;
   return `
     <div class="page">
@@ -553,13 +557,19 @@ function renderContacts() {
   const rows = leads.map(l => `
     <tr>
       <td class="mono" data-label="Phone">+${esc(l.phone)}</td>
-      <td data-label="Name">${esc(l.lead_name) || '—'}</td>
+      <td data-label="Name">${esc(l.name || l.lead_name) || '—'}</td>
       ${isAdmin ? `<td data-label="Assigned to">${esc(tlName(l.assigned_to))}</td>` : ''}
       <td data-label="Fund">${esc(l.fund_range) || '—'}</td>
       <td data-label="Segment">${esc(l.segment) || '—'}</td>
       <td data-label="State">${esc(l.state) || '—'}</td>
       <td data-label="Language">${esc(l.language) || '—'}</td>
-      <td data-label="Status"><span class="tag ${l.step === 'done' ? 'done' : 'progress'}">${l.step === 'done' ? 'Completed' : 'In progress'}</span></td>
+
+<td data-label="Status">
+  <span class="tag ${['done', 'completed'].includes(l.step) ? 'done' : 'progress'}">
+    ${['done', 'completed'].includes(l.step) ? 'Completed' : 'In progress'}
+  </span>
+</td>
+
     </tr>`).join('');
   return `
     <div class="page">
@@ -624,7 +634,10 @@ function buildChatParts() {
   const listHtml = phones.length ? phones.map(phone => {
     const thread = groups.get(phone), last = thread.at(-1);
     const active = phone === state.activePhone ? 'active' : '';
-    const name = leadsByPhone.get(phone)?.lead_name || '';
+    
+    const name = leadsByPhone.get(phone)?.name ||
+                 leadsByPhone.get(phone)?.lead_name || '';
+
     const searchKey = (phone + ' ' + name).toLowerCase();
     return `<div class="lead-item ${active}" data-search="${esc(searchKey)}" onclick="selectChat('${phone}')">
       <div class="avatar">${initials(phone)}</div>
@@ -651,7 +664,10 @@ function buildChatParts() {
       bubblesHtml += `<div class="bubble ${m.direction}${m.pending ? ' pending' : ''}">${esc(m.message)}<span class="bubble-time mono">${m.pending ? 'Sending…' : fmtTime(m.timestamp)}${tickHtml(m)}</span></div>`;
     }
     if (open) bubblesHtml += `</div>`;
-    const headName = leadsByPhone.get(state.activePhone)?.lead_name || '';
+    
+    const headName = leadsByPhone.get(state.activePhone)?.name ||
+                     leadsByPhone.get(state.activePhone)?.lead_name || '';
+
     headHtml = `
       <div class="thread-head">
         <button class="back-btn" onclick="goBackToList()" aria-label="Back to chats">‹</button>
