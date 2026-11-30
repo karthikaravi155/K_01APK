@@ -794,8 +794,19 @@ window.sendMessage = async function() {
     const { data: { session } } = await supabaseClient.auth.getSession();
     if (!session) throw new Error('login');
     // text/plain keeps this a "simple" request, so the browser does not need a CORS pre-flight
-    const res = await fetch(SEND_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=UTF-8' },
-      body: JSON.stringify({ phone, text, token: session.access_token }) });
+   
+const res = await fetch(SEND_URL, {
+  method: 'POST',
+  headers: {
+    'Content-Type': 'application/json',
+    'Authorization': `Bearer ${session.access_token}`
+  },
+  body: JSON.stringify({
+    phone,
+    message: text
+  })
+});
+
     let out = {}; try { out = await res.json(); } catch (e) {}
     if (!res.ok || !out.ok) {
       const err = new Error(out.error || 'send_failed'); err.code = out.error; throw err;
