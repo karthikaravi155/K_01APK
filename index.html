@@ -810,7 +810,7 @@ window.sendMessage = async function() {
     const { data: { session } } = await supabaseClient.auth.getSession();
     if (!session) throw new Error('login');
     // text/plain keeps this a "simple" request, so the browser does not need a CORS pre-flight
-   
+const requestId = crypto.randomUUID(); 
 const res = await fetch(SEND_URL, {
   method: 'POST',
   headers: {
@@ -818,9 +818,10 @@ const res = await fetch(SEND_URL, {
     'Authorization': `Bearer ${session.access_token}`
   },
   body: JSON.stringify({
-    phone,
-    message: text
-  })
+  phone,
+  message: text,
+  requestId
+})
 });
 
     let out = {}; try { out = await res.json(); } catch (e) {}
