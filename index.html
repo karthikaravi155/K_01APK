@@ -818,10 +818,9 @@ const res = await fetch(SEND_URL, {
     'Authorization': `Bearer ${session.access_token}`
   },
   body: JSON.stringify({
-  phone,
-  message: text,
-  requestId
-})
+    phone,
+    message: text
+  })
 });
 
     let out = {}; try { out = await res.json(); } catch (e) {}
@@ -840,7 +839,7 @@ const res = await fetch(SEND_URL, {
     updateChatsView();
     composerError(e.code === 'outside_24h' ? 'Not sent: the 24-hour WhatsApp reply window has closed.'
       : e.code === 'not_allowed' ? 'Not sent: you do not have access to this lead.'
-      : 'Not sent. Check your connection and try again.');
+      : 'Delivery uncertain. Check the chat before retrying. Do not press Send again until the message status is confirmed.');
   }
   sending = false;
   refreshComposerState();
