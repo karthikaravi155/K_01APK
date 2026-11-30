@@ -761,6 +761,7 @@ function softRender() {
 // SEND_URL comes from config.js
 const WA_WINDOW_MS = 24 * 3600 * 1000;
 let sending = false;
+let pendingCrmRequest = null;
 
 // WhatsApp only allows free-form messages within 24h of the lead's last message.
 function windowOpen(phone) {
@@ -810,7 +811,21 @@ window.sendMessage = async function() {
     const { data: { session } } = await supabaseClient.auth.getSession();
     if (!session) throw new Error('login');
     // text/plain keeps this a "simple" request, so the browser does not need a CORS pre-flight
-const requestId = crypto.randomUUID(); 
+
+if (
+  !pendingCrmRequest ||
+  pendingCrmRequest.phone !== phone ||
+  pendingCrmRequest.message !== text
+) {
+  pendingCrmRequest = {
+    phone,
+    message: text,
+    requestId: crypto.randomUUID()
+  };
+}
+
+const requestId = pendingCrmRequest.requestId;
+
 const res = await fetch(SEND_URL, {
   method: 'POST',
   headers: {
@@ -828,6 +843,7 @@ const res = await fetch(SEND_URL, {
       const err = new Error(out.error || 'send_failed'); err.code = out.error; throw err;
     }
     state.messages = state.messages.filter(m => m.id !== tmp.id);
+    pendingCrmRequest = null;
     sending = false;
     await resync();
     updateChatsView({ forceBottom: true });
