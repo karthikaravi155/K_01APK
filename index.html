@@ -756,8 +756,8 @@ function softRender() {
 
 
 /* ---------- Sending a message from the app ----------
-   The app calls an n8n webhook with the logged-in user's Supabase token. n8n checks that this user may see the
-   lead (same row-level rules as the app)re, sends the text through the WhatsApp Cloud API and saves it to `messages`. */
+   The app calls the authenticated Node.js CRM API, which validates lead access,
+   sends through WhatsApp Cloud API and records the message in Supabase. */
 // SEND_URL comes from config.js
 const WA_WINDOW_MS = 24 * 3600 * 1000;
 let sending = false;
@@ -810,7 +810,7 @@ window.sendMessage = async function() {
   try {
     const { data: { session } } = await supabaseClient.auth.getSession();
     if (!session) throw new Error('login');
-    // text/plain keeps this a "simple" request, so the browser does not need a CORS pre-flight
+    // Send JSON with the agent's Supabase authorization token.
 
 if (
   !pendingCrmRequest ||
@@ -824,6 +824,7 @@ if (
   };
 }
 
+const requestId = pendingCrmRequest.requestId;
 
 const res = await fetch(SEND_URL, {
   method: 'POST',
@@ -831,11 +832,11 @@ const res = await fetch(SEND_URL, {
     'Content-Type': 'application/json',
     'Authorization': `Bearer ${session.access_token}`
   },
-  body: JSON.stringify({
-    phone,
-    message: text,
-    requestId
-  })
+ body: JSON.stringify({
+  phone,
+  message: text,
+  requestId: crypto.randomUUID()
+})
 });
 
 
