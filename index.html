@@ -757,7 +757,7 @@ function softRender() {
 
 /* ---------- Sending a message from the app ----------
    The app calls an n8n webhook with the logged-in user's Supabase token. n8n checks that this user may see the
-   lead (same row-level rules as the app), sends the text through the WhatsApp Cloud API and saves it to `messages`. */
+   lead (same row-level rules as the app)re, sends the text through the WhatsApp Cloud API and saves it to `messages`. */
 // SEND_URL comes from config.js
 const WA_WINDOW_MS = 24 * 3600 * 1000;
 let sending = false;
@@ -824,7 +824,6 @@ if (
   };
 }
 
-const requestId = pendingCrmRequest.requestId;
 
 const res = await fetch(SEND_URL, {
   method: 'POST',
@@ -834,9 +833,11 @@ const res = await fetch(SEND_URL, {
   },
   body: JSON.stringify({
     phone,
-    message: text
+    message: text,
+    requestId
   })
 });
+
 
     let out = {}; try { out = await res.json(); } catch (e) {}
     if (!res.ok || !out.ok) {
